@@ -117,12 +117,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica N
 .chart-wrapper{position:relative;height:240px}
 .chart-tip{font-size:11px;color:#999;margin-top:8px;text-align:center}
 
-/* ===== 多平台小时更（同源 iframe，内容高度自适应） ===== */
+/* ===== 多平台小时更（同源 iframe，固定一屏、框内滚动） ===== */
 .live-embed{
   background:#0A0A0A;border-radius:10px;overflow:hidden;
   box-shadow:0 1px 4px rgba(0,0,0,.06);margin:0 0 16px;
 }
-.live-embed iframe{display:block;width:100%;min-height:600px;border:0;background:#0A0A0A}
+.live-embed iframe{display:block;width:100%;height:clamp(520px,74vh,860px);border:0;background:#0A0A0A}
+@media(max-width:768px){
+  .live-embed iframe{height:70vh}
+}
 
 /* ===== 表格 ===== */
 .table-container{
@@ -1655,53 +1658,6 @@ function showHistory() {
 if (document.getElementById("popTable")) {
   ensureDays(30, function () { fillWeeklyColumn(); fillStoreKpis(); });
 }
-
-// ===== 多平台小时更：同源 iframe，高度按内容自适应 =====
-(function () {
-  var f = document.getElementById("liveFrame");
-  if (!f) return;
-  var ro = null, timer = null, last = 0;
-
-  function fallbackHeight() {
-    return window.innerWidth <= 768 ? 4200 : 2600;
-  }
-  function fit() {
-    var d = null;
-    try { d = f.contentDocument || (f.contentWindow && f.contentWindow.document); } catch (e) { d = null; }
-    if (!d || !d.body) return false;
-    // 只用 body，不能用 documentElement：内页比视口矮时 html 会撑满视口，
-    // 拿它的 scrollHeight 会把 iframe 越撑越高（正反馈）。
-    var h = Math.max(d.body.scrollHeight, Math.round(d.body.getBoundingClientRect().height));
-    if (!h || h < 200) return false;
-    if (last && Math.abs(last - h) < 2) return true;
-    last = h;
-    f.style.height = (h + 2) + "px";
-    return true;
-  }
-  function watch() {
-    var d = null;
-    try { d = f.contentDocument; } catch (e) { d = null; }
-    if (ro || !d || !d.body || typeof ResizeObserver === "undefined") return;
-    ro = new ResizeObserver(function () { last = 0; fit(); });
-    ro.observe(d.body); // 只盯 body，html 会随 iframe 视口变，盯它会自己撑自己
-  }
-  function sync() {
-    clearTimeout(timer);
-    timer = setTimeout(function () {
-      last = 0;
-      if (!fit()) f.style.height = fallbackHeight() + "px";
-      watch();
-    }, 120);
-  }
-
-  f.addEventListener("load", function () {
-    sync();
-    setTimeout(function () { last = 0; if (fit()) watch(); }, 600);
-    setTimeout(sync, 2000);
-  });
-  window.addEventListener("resize", sync);
-  setTimeout(sync, 3000); // 兜住：内页先于这段逻辑加载完的情况
-})();
 </script>
 </body>
 </html>
