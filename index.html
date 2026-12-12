@@ -325,21 +325,6 @@ tbody tr:hover{background:#f9f9fb}
     <iframe id="liveFrame" src="/11HTML/" title="多平台经营数据 · 小时更"></iframe>
   </div>
 
-  <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px">
-    <div class="chart-container" style="flex:1;min-width:280px">
-      <h3>POP支付金额占比（环形图）</h3>
-      <div class="chart-wrapper" style="height:200px"><canvas id="chartDoughnut"></canvas></div>
-    </div>
-    <div class="chart-container" style="flex:1;min-width:280px">
-      <h3>全托昨日销量占比（饼图）</h3>
-      <div class="chart-wrapper" style="height:200px"><canvas id="chartPie"></canvas></div>
-    </div>
-    <div class="chart-container" style="flex:1;min-width:280px">
-      <h3>全托昨日销量分布（极坐标图）</h3>
-      <div class="chart-wrapper" style="height:200px"><canvas id="chartPolar"></canvas></div>
-    </div>
-  </div>
-
   <div class="section-title">📋 POP店铺明细</div>
   <div class="table-container">
     <div class="table-scroll">
@@ -1112,31 +1097,6 @@ document.getElementById("popTable").closest(".table-container").id="popTableSect
 var fullTbl=document.getElementById("fullTable");
 fullTbl.closest(".table-container").id="fullTableSection";
 
-// 三图并列: 环形图、饼图、极坐标图
-(function(){
-  var sorted=popData.filter(function(d){return d.pay!==null&&num(d.pay)>0}).sort(function(a,b){return num(b.pay)-num(a.pay)});
-  var labels=sorted.map(function(d){return d.store});
-  var data=sorted.map(function(d){return num(d.pay)});
-  var colors=["#4a90d9","#ff9800","#4caf50","#e91e63","#9c27b0","#00bcd4","#ff5722","#795548","#607d8b","#8bc34a","#cddc39","#ff7043"];
-  var ctx=document.getElementById("chartDoughnut").getContext("2d");
-  charts.doughnut=new Chart(ctx,{type:"doughnut",data:{labels:labels,datasets:[{data:data,backgroundColor:colors,borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,onClick:chartClickHandler,plugins:{legend:{display:true,position:"right",labels:{font:{size:10},boxWidth:10}},tooltip:{callbacks:{label:function(c){return c.label+": "+fmtUSD(c.raw)}}}},cutout:"50%"}});
-})();
-(function(){
-  var sorted=fullData.filter(function(d){return d.salesYest!==null&&num(d.salesYest)>0}).sort(function(a,b){return num(b.salesYest)-num(a.salesYest)});
-  var labels=sorted.map(function(d){return d.store});
-  var data=sorted.map(function(d){return num(d.salesYest)});
-  var colors=["#4a90d9","#ff9800","#4caf50","#e91e63","#9c27b0","#00bcd4","#ff5722","#795548","#607d8b","#8bc34a","#cddc39","#ff7043","#26a69a","#ab47bc"];
-  var ctx=document.getElementById("chartPie").getContext("2d");
-  charts.pie=new Chart(ctx,{type:"pie",data:{labels:labels,datasets:[{data:data,backgroundColor:colors,borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,onClick:chartClickHandler,plugins:{legend:{display:true,position:"right",labels:{font:{size:10},boxWidth:10}}}}});
-})();
-(function(){
-  var sorted=fullData.filter(function(d){return d.salesYest!==null&&num(d.salesYest)>0}).sort(function(a,b){return num(b.salesYest)-num(a.salesYest)});
-  var labels=sorted.map(function(d){return d.store});
-  var data=sorted.map(function(d){return num(d.salesYest)});
-  var colors=["#4a90d9","#ff9800","#4caf50","#e91e63","#9c27b0","#00bcd4","#ff5722","#795548","#607d8b","#8bc34a","#cddc39","#ff7043","#26a69a","#ab47bc"];
-  var ctx=document.getElementById("chartPolar").getContext("2d");
-  charts.polar=new Chart(ctx,{type:"polarArea",data:{labels:labels,datasets:[{data:data,backgroundColor:colors.map(function(c){return c+"99"}),borderColor:colors,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,onClick:chartClickHandler,plugins:{legend:{display:true,position:"right",labels:{font:{size:9},boxWidth:8}}},scales:{r:{beginAtZero:true,ticks:{font:{size:8}}}}}});
-})();
 
 // 初始视图：先看 URL hash，再决定显示哪一页
 (function(){
