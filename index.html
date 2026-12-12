@@ -117,6 +117,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica N
 .chart-wrapper{position:relative;height:240px}
 .chart-tip{font-size:11px;color:#999;margin-top:8px;text-align:center}
 
+/* ===== 多平台小时更（同源 iframe，内容高度自适应） ===== */
+.live-embed{
+  background:#0A0A0A;border-radius:10px;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.06);margin:0 0 16px;
+}
+.live-embed iframe{display:block;width:100%;min-height:600px;border:0;background:#0A0A0A}
+
 /* ===== 表格 ===== */
 .table-container{
   background:#fff;border-radius:10px;overflow:hidden;
@@ -311,6 +318,10 @@ tbody tr:hover{background:#f9f9fb}
   <div id="overviewDateNav"></div>
   <div class="kpi-grid" id="kpiGrid"></div>
 
+  <div class="live-embed" id="liveEmbed">
+    <iframe id="liveFrame" src="/11HTML/" title="多平台经营数据 · 小时更"></iframe>
+  </div>
+
   <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px">
     <div class="chart-container" style="flex:1;min-width:280px">
       <h3>POP支付金额占比（环形图）</h3>
@@ -324,32 +335,6 @@ tbody tr:hover{background:#f9f9fb}
       <h3>全托昨日销量分布（极坐标图）</h3>
       <div class="chart-wrapper" style="height:200px"><canvas id="chartPolar"></canvas></div>
     </div>
-  </div>
-
-  <div class="section-title">📊 图表分析</div>
-
-  <div class="chart-container">
-    <h3>POP支付金额排名</h3>
-    <div class="chart-wrapper"><canvas id="chartPayRank"></canvas></div>
-    <div class="chart-tip">💡 点击柱状图可跳转到该店铺详情</div>
-  </div>
-
-  <div class="chart-container">
-    <h3>曝光量 vs 访客数</h3>
-    <div class="chart-wrapper"><canvas id="chartExposureVisitors"></canvas></div>
-    <div class="chart-tip">💡 点击柱状图可跳转到该店铺详情</div>
-  </div>
-
-  <div class="chart-container">
-    <h3>广告投产比（7天）</h3>
-    <div class="chart-wrapper"><canvas id="chartAdROI"></canvas></div>
-    <div class="chart-tip">💡 点击柱状图可跳转到该店铺详情</div>
-  </div>
-
-  <div class="chart-container">
-    <h3>全托昨日销量排名</h3>
-    <div class="chart-wrapper"><canvas id="chartFullSales"></canvas></div>
-    <div class="chart-tip">💡 点击柱状图可跳转到该店铺详情</div>
   </div>
 
   <div class="section-title">📋 POP店铺明细</div>
@@ -1054,89 +1039,6 @@ function chartClickHandler(event,elements){
   }
 }
 
-function roiColor(val){
-  if(val>=10)return "#4caf50";
-  if(val>=1)return "#ffc107";
-  return "#f44336";
-}
-
-// 图表1: POP支付金额排名
-(function(){
-  var sorted=popData.filter(function(d){return d.pay!==null&&num(d.pay)>0}).sort(function(a,b){return num(b.pay)-num(a.pay)});
-  var labels=sorted.map(function(d){return d.store});
-  var data=sorted.map(function(d){return num(d.pay)});
-  var ctx=document.getElementById("chartPayRank").getContext("2d");
-  charts.payRank=new Chart(ctx,{
-    type:"bar",
-    data:{labels:labels,datasets:[{label:"支付金额",data:data,backgroundColor:"#4a90d9",borderRadius:4}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      onClick:chartClickHandler,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return fmtUSD(c.raw)}}}},
-      scales:{y:{beginAtZero:true,ticks:{callback:function(v){return "$"+v.toLocaleString()}}}}
-    }
-  });
-})();
-
-// 图表2: 曝光量 vs 访客数
-(function(){
-  var sorted=popData.filter(function(d){return d.pay!==null}).sort(function(a,b){return num(b.pay)-num(a.pay)});
-  var labels=sorted.map(function(d){return d.store});
-  var exposure=sorted.map(function(d){return num(d.exposure)});
-  var visitors=sorted.map(function(d){return num(d.visitors)});
-  var ctx=document.getElementById("chartExposureVisitors").getContext("2d");
-  charts.expVis=new Chart(ctx,{
-    type:"bar",
-    data:{labels:labels,datasets:[
-      {label:"曝光量",data:exposure,backgroundColor:"#4a90d9",borderRadius:4},
-      {label:"访客数",data:visitors,backgroundColor:"#ff9800",borderRadius:4}
-    ]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      onClick:chartClickHandler,
-      plugins:{legend:{display:true,position:"top"}},
-      scales:{y:{beginAtZero:true}}
-    }
-  });
-})();
-
-// 图表3: 广告投产比(7天)
-(function(){
-  var sorted=popData.filter(function(d){return d.pay!==null&&num(d.ad7d)>0}).sort(function(a,b){return num(b.adRoi7d)-num(a.adRoi7d)});
-  var labels=sorted.map(function(d){return d.store});
-  var data=sorted.map(function(d){return num(d.adRoi7d)});
-  var colors=data.map(function(v){return roiColor(v)});
-  var ctx=document.getElementById("chartAdROI").getContext("2d");
-  charts.adRoi=new Chart(ctx,{
-    type:"bar",
-    data:{labels:labels,datasets:[{label:"7天广告投产",data:data,backgroundColor:colors,borderRadius:4}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      onClick:chartClickHandler,
-      plugins:{legend:{display:false}},
-      scales:{y:{beginAtZero:true}}
-    }
-  });
-})();
-
-// 图表4: 全托昨日销量排名
-(function(){
-  var sorted=fullData.filter(function(d){return d.salesYest!==null&&num(d.salesYest)>0}).sort(function(a,b){return num(b.salesYest)-num(a.salesYest)});
-  var labels=sorted.map(function(d){return d.store});
-  var data=sorted.map(function(d){return num(d.salesYest)});
-  var ctx=document.getElementById("chartFullSales").getContext("2d");
-  charts.fullSales=new Chart(ctx,{
-    type:"bar",
-    data:{labels:labels,datasets:[{label:"昨日销量",data:data,backgroundColor:"#7b68ee",borderRadius:4}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      onClick:chartClickHandler,
-      plugins:{legend:{display:false}},
-      scales:{y:{beginAtZero:true}}
-    }
-  });
-})();
-
 // ===== 交互逻辑 =====
 function showOverview(){
   document.getElementById("overviewPage").style.display="block";
@@ -1753,6 +1655,53 @@ function showHistory() {
 if (document.getElementById("popTable")) {
   ensureDays(30, function () { fillWeeklyColumn(); fillStoreKpis(); });
 }
+
+// ===== 多平台小时更：同源 iframe，高度按内容自适应 =====
+(function () {
+  var f = document.getElementById("liveFrame");
+  if (!f) return;
+  var ro = null, timer = null, last = 0;
+
+  function fallbackHeight() {
+    return window.innerWidth <= 768 ? 4200 : 2600;
+  }
+  function fit() {
+    var d = null;
+    try { d = f.contentDocument || (f.contentWindow && f.contentWindow.document); } catch (e) { d = null; }
+    if (!d || !d.body) return false;
+    // 只用 body，不能用 documentElement：内页比视口矮时 html 会撑满视口，
+    // 拿它的 scrollHeight 会把 iframe 越撑越高（正反馈）。
+    var h = Math.max(d.body.scrollHeight, Math.round(d.body.getBoundingClientRect().height));
+    if (!h || h < 200) return false;
+    if (last && Math.abs(last - h) < 2) return true;
+    last = h;
+    f.style.height = (h + 2) + "px";
+    return true;
+  }
+  function watch() {
+    var d = null;
+    try { d = f.contentDocument; } catch (e) { d = null; }
+    if (ro || !d || !d.body || typeof ResizeObserver === "undefined") return;
+    ro = new ResizeObserver(function () { last = 0; fit(); });
+    ro.observe(d.body); // 只盯 body，html 会随 iframe 视口变，盯它会自己撑自己
+  }
+  function sync() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      last = 0;
+      if (!fit()) f.style.height = fallbackHeight() + "px";
+      watch();
+    }, 120);
+  }
+
+  f.addEventListener("load", function () {
+    sync();
+    setTimeout(function () { last = 0; if (fit()) watch(); }, 600);
+    setTimeout(sync, 2000);
+  });
+  window.addEventListener("resize", sync);
+  setTimeout(sync, 3000); // 兜住：内页先于这段逻辑加载完的情况
+})();
 </script>
 </body>
 </html>
